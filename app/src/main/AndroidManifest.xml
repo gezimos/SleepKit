@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Lists this app in the Kompakt app: Display, Sleep screen. -->
+    <uses-permission android:name="com.kompakt.permission.SET_SLEEP_SCREEN" />
+
+    <!-- Lets this app see KompaktOS's sleep screen provider. -->
+    <queries>
+        <provider android:authorities="com.kompakt.sleepscreen" />
+        <!-- And Kompakt Sleep, which the About tab opens. -->
+        <package android:name="com.kompakt.sleep" />
+    </queries>
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.SleepScreen">
+
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Kompakt Sleep opens this when the user picks this app as the sleep screen. -->
+            <intent-filter>
+                <action android:name="com.kompakt.sleepscreen.action.SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- KompaktOS: this app was picked as the sleep screen, and every unlock. Only the system can send them. -->
+        <receiver
+            android:name=".SleepReceiver"
+            android:exported="true"
+            android:permission="android.permission.DEVICE_POWER">
+            <intent-filter>
+                <action android:name="com.kompakt.sleepscreen.action.SELECTED" />
+                <action android:name="com.kompakt.sleepscreen.action.UNLOCKED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

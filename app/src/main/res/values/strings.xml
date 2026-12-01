@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What users see in Kompakt Sleep's list of sleep screens. -->
+    <string name="app_name">My Sleep Screen</string>
+    <string name="default_text">Hello</string>
+    <string name="about_what">This app draws the sleep screen of KompaktOS: the picture the e-ink panel keeps while the phone is locked.</string>
+    <string name="about_when">Choose it in Kompakt Sleep. It sends a new picture when it is chosen, when the phone unlocks and when a setting here changes.</string>
+</resources>
