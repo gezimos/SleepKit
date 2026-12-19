@@ -5,20 +5,20 @@ import android.graphics.Bitmap
 import android.net.Uri
 
 /**
- * KompaktOS's sleep screen API. Copy this file into your own app as it is.
+ * KompaktOS's sleep screen. Copy this file into your own app as it is.
  *
- * The user picks the sleep screen in Kompakt Sleep (Kompakt, Display, Sleep screen). Only the
- * app picked there may send pictures; for any other, [push] throws a SecurityException.
- * Call these off the main thread.
+ * The user picks your app in Kompakt Sleep (Kompakt app, Display, Sleep screen, then Dynamic,
+ * Screen). Your picture shows only while [isSelected] is true; at other times [push] throws a
+ * SecurityException. Call both from a background thread.
  */
 object SleepScreenApi {
     private val IMAGE: Uri = Uri.parse("content://com.kompakt.sleepscreen/image")
 
-    /** The panel: draw your picture at exactly this size, portrait. */
+    /** The screen's size. Make your picture exactly this size, portrait. */
     const val WIDTH = 480
     const val HEIGHT = 800
 
-    /** Whether the user picked this app as the sleep screen. */
+    /** True while this app's picture is the sleep screen: picked, the Dynamic switch on, nothing pausing it. */
     fun isSelected(c: Context): Boolean = try {
         c.contentResolver.query(IMAGE, null, null, null, null)?.use {
             it.moveToFirst() && it.getInt(it.getColumnIndexOrThrow("selected")) == 1
@@ -28,9 +28,8 @@ object SleepScreenApi {
     }
 
     /**
-     * Sends a picture. It is painted at once if the phone sleeps, else at the next lock.
-     * While the phone sleeps, at most one picture a minute is taken; a newer one replaces
-     * the one waiting.
+     * Sends a picture. It shows right away if the phone is locked, otherwise at the next lock.
+     * If a newer picture arrives first, this one is skipped. The same picture twice is ignored.
      */
     fun push(c: Context, picture: Bitmap) {
         c.contentResolver.openOutputStream(IMAGE, "w")!!.use {

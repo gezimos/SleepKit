@@ -10,7 +10,7 @@ import android.text.format.DateFormat
 import android.util.Log
 import java.util.Date
 
-/** The sleep screen this app draws, and its settings. Change this to draw your own. */
+/** The picture this app makes, and its settings. Change it to make your own. */
 object Picture {
     private const val PREFS = "picture"
     private const val KEY_TEXT = "text"
@@ -67,7 +67,7 @@ object Picture {
         return bitmap
     }
 
-    /** Draws and sends, if this app is the sleep screen. Off the main thread. */
+    /** Makes the picture and sends it, if this app is the sleep screen. From a background thread. */
     fun send(c: Context) {
         if (!SleepScreenApi.isSelected(c)) return
         try {

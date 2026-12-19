@@ -205,7 +205,7 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------------ helpers
 
-    /** The preview's height: the whole page, less the frame's margins, at the panel's 3:5. */
+    /** The preview's height: the whole page, less the frame's margins, at the screen's 3:5. */
     private fun previewHeight(): Int? {
         if (body.height <= 0) return null
         val fits = body.height - kit.dp(4 + 4 + 8 + 16)

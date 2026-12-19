@@ -1,48 +1,61 @@
 # SleepKit
 
-Make your own sleep screen for KompaktOS on the Mudita Kompakt.
+Make your own sleep screen for the Mudita Kompakt running KompaktOS.
 
-The sleep screen is the picture the e-ink panel keeps while the phone is locked. KompaktOS lets
-one app draw it. This repo is a small working app that does that: fork it, change what it draws,
-and install it.
+When the Kompakt is locked, its e-ink screen keeps showing one picture: the sleep screen.
+KompaktOS lets an app make that picture. SleepKit is a small app that does it. Copy it, change
+the picture, and install it on your phone.
 
-## What the demo does
+## What the sample app does
 
-- Draws a 480 × 800 picture: a line of text and the date (`Picture.kt`).
-- Its screen looks like Kompakt Sleep's: tabs at the bottom (Preview, Settings, About), rows with
-  dashed section headings, and sheets from the bottom for each setting (`ui/Kit.kt`).
-- Choosing it as the sleep screen happens in Kompakt Sleep, not here.
-- It sends its picture when it is chosen, on every unlock (`SleepReceiver.kt`), and when a
-  setting changes.
+- It makes a picture with a line of text and today's date (`Picture.kt`).
+- It has its own screen with three tabs, Preview, Settings and About, in the same style as
+  Kompakt Sleep (`ui/Kit.kt`).
+- It sends a new picture when you choose it as your sleep screen, each time you unlock the
+  phone, and when you change one of its settings.
 
 ## Try it
 
-1. Install KompaktOS 1.4 or later on the phone.
-2. Build and install this app:
+1. Your Kompakt needs KompaktOS 1.4 or later, with USB debugging on.
+2. Connect it and install the app:
    ```
    ./gradlew installDebug
    ```
-3. On the phone, open **Kompakt → Display → Sleep screen**. Kompakt Sleep opens: tap
-   **Sleep screen** and pick **My Sleep Screen** from the list. This app opens.
-4. Lock the phone.
+3. On the phone, open **Kompakt → Display → Sleep screen**. Kompakt Sleep opens.
+4. Go to the **Dynamic** tab, tap **Screen** and pick **My Sleep Screen**.
+5. Make sure the **Dynamic** switch is on. Kompakt Sleep offers to turn it on when you pick the app.
+6. Lock the phone. Your picture is on the screen.
 
-## Make it yours
+## Make your own
 
 1. Fork this repo.
-2. Change the package name in `app/build.gradle.kts` (`namespace` and `applicationId`) and move
-   the Kotlin files to match. Two apps with the same package name cannot both be installed.
-3. Change `app_name` in `res/values/strings.xml`. That name is what users see in Kompakt Sleep.
-4. Draw your picture in `Picture.kt`. For each setting, store it there and add a row in
-   `settingsPage()` in `MainActivity.kt`: `kit.sheet` for a choice, `kit.inputSheet` for text,
+2. Give the app its own package name: change `namespace` and `applicationId` in
+   `app/build.gradle.kts`, and move the Kotlin files to match. Two apps with the same package
+   name can't be installed together.
+3. Change `app_name` in `res/values/strings.xml`. This is the name people see in Kompakt Sleep.
+4. Make your picture in `Picture.kt`.
+5. To add a setting, save it in `Picture.kt` and add a row for it in `settingsPage()` in
+   `MainActivity.kt`: `kit.sheet` for a list of choices, `kit.inputSheet` for text,
    `kit.switchRow` for on and off.
-5. Decide when to send a new one: when chosen and on unlock (as here), from an alarm, from
-   WorkManager, or when your data changes.
 
-## The API
+Using Claude Code or another coding agent? [AGENTS.md](AGENTS.md) tells it everything it needs,
+with code ready to use for a clock, the weather, calendar events, notifications and photos.
 
-Everything is in `SleepScreenApi.kt`. Copy that file into your app as it is.
+## How it works
 
-In your manifest:
+Copy `SleepScreenApi.kt` into your app. It has two functions:
+
+| Function | What it does |
+| --- | --- |
+| `isSelected(context)` | `true` while your picture is the sleep screen. |
+| `push(context, bitmap)` | Sends your picture. |
+
+`isSelected` is `false` when the user picked another app, turned the Dynamic switch off, or when
+battery saver, a mode such as Bedtime, or a reading app is using the sleep screen. While it is
+`false`, `push` fails with a `SecurityException`.
+
+Add this to your manifest. The permission puts your app in Kompakt Sleep's list; the
+`queries` lines let your app reach KompaktOS.
 
 ```xml
 <uses-permission android:name="com.kompakt.permission.SET_SLEEP_SCREEN" />
@@ -51,53 +64,43 @@ In your manifest:
 </queries>
 ```
 
-| Call | What it does |
-| --- | --- |
-| `isSelected(context)` | `true` if the user picked your app as the sleep screen. |
-| `push(context, bitmap)` | Sends a picture. It is painted at once if the phone sleeps, otherwise at the next lock. |
+KompaktOS tells your app when to send a picture, with these broadcasts:
 
-Two broadcasts tell your app when to send (see `SleepReceiver.kt`):
+| Broadcast | When | What to do |
+| --- | --- | --- |
+| `com.kompakt.sleepscreen.action.SELECTED` | The user just picked your app. | Send a picture. |
+| `com.kompakt.sleepscreen.action.UNLOCKED` | The phone was just unlocked. | Send the picture for the next lock, if it changed. |
+| `com.kompakt.sleepscreen.action.REDRAW` | The Dynamic switch, battery saver, a mode or a reading app changed what the sleep screen shows, or the user picked something else. | Call `isSelected()`. If it is `true`, send a picture. If not, stop sending. |
 
-- `com.kompakt.sleepscreen.action.SELECTED`: the user just picked your app. Send a picture now.
-- `com.kompakt.sleepscreen.action.UNLOCKED`: the phone was unlocked. Send a fresh one for the
-  next lock, if it should change.
+The sample handles all three in `SleepReceiver.kt`. Give your receiver
+`android:permission="android.permission.DEVICE_POWER"`, so only the system can send to it.
 
-Protect the receiver with `android:permission="android.permission.DEVICE_POWER"`, so only the
-system can send them.
+Nothing is sent when the phone locks. Send the picture before: at unlock, or when what it shows
+changes.
 
-Under the hood it is a content provider at `content://com.kompakt.sleepscreen`:
-
-- write `/image` with `openOutputStream(uri, "w")`: a PNG or JPEG;
-- read `/image` with `openInputStream`: the picture on the panel now, as a PNG;
-- `delete` `/image`: back to the default picture;
-- `query` `/image`: one row with `selected`, `width` and `height`;
-- `call(root, method, arg, null)`: `getState` (returns `aod`, `quality`, `aodRefresh`,
-  `aodWallpaper`), `setAod` (`"true"`/`"false"`), `setQuality` (`"true"` for Quality, `"false"`
-  for Fast), `setAodRefresh` (`"0"` for Auto, or `"1"`, `"5"`, `"10"`, `"60"` minutes),
-  `setAodWallpaper` (`"true"`/`"false"`).
+When the user picks your app, Kompakt Sleep opens your app's activity with the action
+`com.kompakt.sleepscreen.action.SETTINGS`, or your main activity if there is none.
 
 ## Rules
 
-- **Only the picked app.** Every call except `query` throws a `SecurityException` if the user
-  has not picked your app (Kompakt → Display → Sleep screen, then the Sleep screen list).
-- **480 × 800, portrait.** Any other size is fitted whole onto white.
-- **One picture a minute while the phone sleeps.** A newer picture replaces the one waiting.
-  While the phone is awake, pictures are taken at once.
-- **Off the main thread.** The calls do file and binder work.
-- **Settings screen.** When the user picks your app, Kompakt Sleep opens the activity that
-  handles `com.kompakt.sleepscreen.action.SETTINGS`, or your launcher activity if there is none.
-  Every app holding the permission is listed there; nothing else is needed to appear.
-- **The e-ink mode and the always-on display** are set in Kompakt Sleep. Picking your app there
-  turns the always-on display off, so your picture is what shows.
+- **Size:** 480 × 800, portrait. A picture of another size is resized to fit, with white
+  around it.
+- **Up to 4 MB** a picture. A black and white PNG is far smaller.
+- **When it shows:** right away if the phone is locked; at the next lock if the phone is in use.
+- **Not on the main thread.** Call `isSelected()` and `push()` from a background thread.
+- **Kompakt Sleep owns the sleep screen settings,** such as the Dynamic switch and Fast or
+  Quality. Your app can't change them.
 
-## Drawing for e-ink
+## Making a picture for e-ink
 
-The panel shows 16 greys.
-
-- Use black and white. Greys between about `#555555` and `#AAAAAA` show as a dot pattern.
-- No transparency: there is nothing behind your picture.
-- Large, bold text reads best. Thin lines under 2 px can break up.
-- Colour pictures are turned to greys. Check them on the phone.
+- Use black and white. In Fast, the default, the screen shows only black and white and makes
+  greys out of dots. Quality shows 16 greys.
+- Greys between about `#555555` and `#AAAAAA` look like a dot pattern.
+- No transparency: fill the background white first.
+- Big, bold text reads best. Lines thinner than 2 pixels can break up.
+- Colours turn into greys. Check the result on the phone.
+- KompaktOS doesn't invert your picture in dark mode. To follow dark mode, check it when you
+  make the picture and use white on black.
 
 ## Licence
 

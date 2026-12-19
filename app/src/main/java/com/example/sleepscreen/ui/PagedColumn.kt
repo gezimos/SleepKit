@@ -12,8 +12,8 @@ import kotlin.math.abs
 
 /**
  * A column that turns a page at a time, as the Kompakt app's does: a drag up or down moves to the
- * next or previous screenful, never a smooth scroll. On this panel a smooth scroll is a partial
- * refresh storm, so the whole point of this class is to replace it with one jump per gesture.
+ * next or previous screenful, never a smooth scroll. On e-ink a smooth scroll updates the screen
+ * dozens of times and smears, so this class replaces it with one jump per gesture.
  */
 class PagedColumn(context: Context) : ScrollView(context) {
 
@@ -89,7 +89,7 @@ class PagedColumn(context: Context) : ScrollView(context) {
         val clamped = target.coerceIn(0, starts.size - 1)
         if (clamped == page) return
         page = clamped
-        // scrollTo, never smoothScrollTo: the animation is the partial refresh storm this class avoids.
+        // scrollTo, never smoothScrollTo: the animation is what this class avoids.
         scrollTo(0, starts[page])
     }
 }

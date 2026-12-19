@@ -31,7 +31,7 @@ import android.widget.TextView
 import com.example.sleepscreen.R
 
 /**
- * The Kompakt app's parts, so this app reads as one with it: two inks, a row for every
+ * The Kompakt app's parts, so this app reads as one with it: black and white, a row for every
  * setting, dashed section headings, outlined chips, sheets from the bottom. Copied from
  * Kompakt Sleep; use these and the app looks like the rest of the phone.
  */
@@ -43,15 +43,15 @@ class Kit(private val a: Activity) {
         const val BOX_RADIUS = 8
         const val BUTTON_RADIUS = 24
         const val SHEET_RADIUS = 28
-        /** The preview, in dp: the panel's own 3:5. */
+        /** The preview, in dp: the screen's own 3:5. */
         const val PREVIEW_W = 228
         const val PREVIEW_H = 380
-        /** A row's small picture of the sleep screen, in dp: the panel's own 3:5. */
+        /** A row's small picture of the sleep screen, in dp: the screen's own 3:5. */
         const val THUMB_W = 27
         const val THUMB_H = 45
     }
 
-    // Two inks, swapped in dark mode. No greys: this panel dithers anything between them.
+    // Black and white, swapped in dark mode. No greys: e-ink turns anything between them into dots.
     private val night = (a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
         Configuration.UI_MODE_NIGHT_YES
     val ink = if (night) Color.WHITE else Color.BLACK
@@ -166,7 +166,7 @@ class Kit(private val a: Activity) {
         return row
     }
 
-    /** A name at the left and its value at the right; "›" draws the chevron. */
+    /** A name at the left and its value at the right; "›" shows the chevron. */
     fun valueRow(title: String, value: String, note: String?, icon: Int = 0, onClick: () -> Unit): View =
         row(title, note, if (value == "›") chevron() else valueView(value), icon, onClick)
 
@@ -286,7 +286,7 @@ class Kit(private val a: Activity) {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(GUTTER), dp(8), dp(GUTTER), dp(8))
             minimumHeight = dp(ROW_HEIGHT)
-            // The mark changes in place: one small repaint, no page rebuilt.
+            // The mark changes in place: only the box updates, the page is not rebuilt.
             setOnClickListener {
                 mark.checked = !mark.checked
                 onToggle(mark.checked)
@@ -358,7 +358,7 @@ class Kit(private val a: Activity) {
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
     }
 
-    /** A small picture of the sleep screen at the panel's 3:5, for a row's right side; outlined, empty until loaded. */
+    /** A small picture of the sleep screen at the screen's 3:5, for a row's right side; outlined, empty until loaded. */
     fun thumbnail(picture: android.graphics.Bitmap?): View = FrameLayout(a).apply {
         background = outline(2, 2)
         setPadding(dp(2), dp(2), dp(2), dp(2))
@@ -370,7 +370,7 @@ class Kit(private val a: Activity) {
         }, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
-    /** A picture of the sleep screen, framed at the panel's 3:5 and centred; [empty] when there is none. */
+    /** A picture of the sleep screen, framed at the screen's 3:5 and centred; [empty] when there is none. */
     fun previewView(picture: android.graphics.Bitmap?, empty: String, heightPx: Int? = null): View {
         val frame = FrameLayout(a).apply {
             background = outline(2, BOX_RADIUS)
@@ -393,14 +393,14 @@ class Kit(private val a: Activity) {
         }
         return FrameLayout(a).apply {
             setPadding(0, dp(4), 0, dp(4))
-            // A given height (to fit a page) keeps the panel's 3:5.
+            // A given height (to fit a page) keeps the screen's 3:5.
             val h = heightPx ?: dp(PREVIEW_H)
             val w = if (heightPx != null) heightPx * 3 / 5 else dp(PREVIEW_W)
             addView(frame, FrameLayout.LayoutParams(w, h, Gravity.CENTER_HORIZONTAL))
         }
     }
 
-    /** A sheet with a picture of the sleep screen, framed at the panel's 3:5; [empty] when there is none. */
+    /** A sheet with a picture of the sleep screen, framed at the screen's 3:5; [empty] when there is none. */
     fun previewSheet(title: String, picture: android.graphics.Bitmap?, empty: String,
                      onPicture: (() -> Unit)? = null) {
         val dialog = Dialog(a)
@@ -451,7 +451,7 @@ class Kit(private val a: Activity) {
             setBackgroundDrawableResource(android.R.color.transparent)
             setLayout(MATCH_PARENT, WRAP_CONTENT)
             setGravity(Gravity.BOTTOM)
-            // No slide-in: an animated sheet is a partial-refresh storm on this panel.
+            // No slide-in: on e-ink a sliding sheet updates the screen many times and smears.
             setWindowAnimations(0)
         }
         dialog.show()
